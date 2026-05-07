@@ -49,11 +49,11 @@ func TestEndToEndWithMockAuthentik(t *testing.T) {
 	})
 	mux.HandleFunc("/api/v3/managed/blueprints/e2e-blueprint/", func(w http.ResponseWriter, r *http.Request) {
 		statusHit++
-		status := "running"
+		status := "unknown"
 		if statusHit > 1 {
 			status = "successful"
 		}
-		_, _ = w.Write([]byte(`{"last_applied_status":"` + status + `"}`))
+		_, _ = w.Write([]byte(`{"status":"` + status + `"}`))
 	})
 
 	server := httptest.NewServer(mux)

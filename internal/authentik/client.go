@@ -76,8 +76,17 @@ func (c *Client) WaitForApply(ctx context.Context, pk string, pollEvery, timeout
 		switch status {
 		case "successful", "success":
 			return nil
+		case "warning":
+			// Authentik marks non-fatal blueprint issues as warning; treat as success for CI.
+			return nil
 		case "failed", "error":
 			return fmt.Errorf("blueprint apply failed for %q with status %q", pk, status)
+		case "orphaned":
+			return fmt.Errorf("blueprint instance %q is orphaned (status=%q)", pk, status)
+		case "unknown", "":
+			// Still applying or not yet updated — keep polling.
+		default:
+			// Unexpected value; keep polling in case of new Authentik enum values.
 		}
 
 		select {
@@ -129,7 +138,7 @@ func (c *Client) getStatus(ctx context.Context, pk string) (string, error) {
 	if err := json.Unmarshal(body, &response); err != nil {
 		return "", fmt.Errorf("decode status response: %w", err)
 	}
-	return response.LastAppliedStatus, nil
+	return response.Status, nil
 }
 
 func (c *Client) doJSON(ctx context.Context, method, path string, payload any) ([]byte, error) {

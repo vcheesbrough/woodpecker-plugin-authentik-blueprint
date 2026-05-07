@@ -12,13 +12,14 @@ type Config struct {
 }
 
 // BlueprintInstance models the subset of Authentik managed blueprint fields this plugin needs.
+// See authentik.blueprints.models.BlueprintInstanceStatus — API exposes `status`, not last_applied_status.
 type BlueprintInstance struct {
-	PK                string `json:"pk,omitempty"`
-	Name              string `json:"name,omitempty"`
-	Content           string `json:"content,omitempty"`
-	Path              string `json:"path,omitempty"`
-	Enabled           bool   `json:"enabled,omitempty"`
-	LastAppliedStatus string `json:"last_applied_status,omitempty"`
+	PK      string `json:"pk,omitempty"`
+	Name    string `json:"name,omitempty"`
+	Content string `json:"content,omitempty"`
+	Path    string `json:"path,omitempty"`
+	Enabled bool   `json:"enabled,omitempty"`
+	Status  string `json:"status,omitempty"`
 }
 
 // BlueprintListResponse is the list payload for managed blueprint lookup.

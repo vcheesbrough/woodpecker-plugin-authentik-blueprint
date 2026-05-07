@@ -84,11 +84,11 @@ func TestApplyAndPollStatus(t *testing.T) {
 	})
 	mux.HandleFunc("/api/v3/managed/blueprints/blueprint-3/", func(w http.ResponseWriter, r *http.Request) {
 		statusCalls++
-		status := "running"
+		status := "unknown"
 		if statusCalls > 1 {
 			status = "successful"
 		}
-		_, _ = w.Write([]byte(`{"last_applied_status":"` + status + `"}`))
+		_, _ = w.Write([]byte(`{"status":"` + status + `"}`))
 	})
 
 	server := httptest.NewServer(mux)
@@ -106,14 +106,14 @@ func TestApplyAndPollStatus(t *testing.T) {
 func TestWaitForApplyFailsOnFailedStatus(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/v3/managed/blueprints/blueprint-4/", func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"last_applied_status":"failed"}`))
+		_, _ = w.Write([]byte(`{"status":"error"}`))
 	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
 
 	client := NewClient(server.URL, "token")
 	err := client.WaitForApply(context.Background(), "blueprint-4", 10*time.Millisecond, 100*time.Millisecond)
-	if err == nil || !strings.Contains(err.Error(), "failed") {
-		t.Fatalf("expected failed status error, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "error") {
+		t.Fatalf("expected error status, got %v", err)
 	}
 }
