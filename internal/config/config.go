@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/vcheesbrough/woodpecker-plugin-authentik-blueprint/internal/types"
@@ -13,7 +14,7 @@ import (
 
 const (
 	defaultPollIntervalSeconds = 2
-	defaultTimeoutSeconds      = 120
+	defaultTimeoutSeconds      = 600
 )
 
 // FromEnv parses configuration from plugin env vars.
@@ -32,11 +33,23 @@ func FromEnv() (types.Config, error) {
 		File:                os.Getenv("PLUGIN_FILE"),
 		InstanceName:        os.Getenv("PLUGIN_INSTANCE_NAME"),
 		Vars:                vars,
-		PollIntervalSeconds: defaultPollIntervalSeconds,
-		TimeoutSeconds:      defaultTimeoutSeconds,
+		PollIntervalSeconds: envIntOr("PLUGIN_POLL_INTERVAL_SECONDS", defaultPollIntervalSeconds),
+		TimeoutSeconds:      envIntOr("PLUGIN_TIMEOUT_SECONDS", defaultTimeoutSeconds),
 	}
 
 	return cfg, validate(cfg)
+}
+
+func envIntOr(key string, fallback int) int {
+	s := strings.TrimSpace(os.Getenv(key))
+	if s == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 1 {
+		return fallback
+	}
+	return n
 }
 
 // FromCLI parses config from local CLI flags.
@@ -63,8 +76,8 @@ func FromCLI(args []string) (types.Config, error) {
 		File:                *file,
 		InstanceName:        *instanceName,
 		Vars:                varFlags.Values(),
-		PollIntervalSeconds: defaultPollIntervalSeconds,
-		TimeoutSeconds:      defaultTimeoutSeconds,
+		PollIntervalSeconds: envIntOr("PLUGIN_POLL_INTERVAL_SECONDS", defaultPollIntervalSeconds),
+		TimeoutSeconds:      envIntOr("PLUGIN_TIMEOUT_SECONDS", defaultTimeoutSeconds),
 	}
 	return cfg, validate(cfg)
 }

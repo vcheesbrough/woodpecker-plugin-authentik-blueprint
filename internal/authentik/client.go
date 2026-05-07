@@ -63,15 +63,21 @@ func (c *Client) TriggerApply(ctx context.Context, pk string) error {
 
 func (c *Client) WaitForApply(ctx context.Context, pk string, pollEvery, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
+	lastStatus := ""
 	for {
 		if time.Now().After(deadline) {
-			return fmt.Errorf("timed out waiting for blueprint apply status for %q", pk)
+			return fmt.Errorf(
+				"timed out after %v waiting for blueprint apply status for %q (last status=%q); "+
+					"check authentik-worker logs if status stayed unknown/error",
+				timeout, pk, lastStatus,
+			)
 		}
 
 		status, err := c.getStatus(ctx, pk)
 		if err != nil {
 			return err
 		}
+		lastStatus = status
 
 		switch status {
 		case "successful", "success":
@@ -134,11 +140,11 @@ func (c *Client) getStatus(ctx context.Context, pk string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	var response types.BlueprintInstance
-	if err := json.Unmarshal(body, &response); err != nil {
-		return "", fmt.Errorf("decode status response: %w", err)
+	status, err := parseBlueprintApplyStatusJSON(body)
+	if err != nil {
+		return "", err
 	}
-	return response.Status, nil
+	return status, nil
 }
 
 func (c *Client) doJSON(ctx context.Context, method, path string, payload any) ([]byte, error) {
