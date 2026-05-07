@@ -26,6 +26,8 @@ The plugin is designed to:
 
 ## Example Woodpecker step
 
+Replace `https://authentik.example.com` with your Authentik base URL (no trailing slash).
+
 ```yaml
 steps:
   apply-authentik-blueprint:
@@ -35,12 +37,12 @@ steps:
       api_token:
         from_secret: authentik_api_token
       file: authentik/blueprint.yaml
-      instance_name: bored
+      instance_name: my-app
       vars:
-        AUTHENTIK_BORED_DEV_CLIENT_SECRET:
-          from_secret: bored_dev_oidc_client_secret
+        AUTHENTIK_MY_APP_CLIENT_SECRET:
+          from_secret: my_app_oidc_client_secret
 ```
 
 ## Development status
 
-Bootstrap in progress on `feat/bootstrap-plugin`.
+Released as **v0.1.0** on GitHub and GHCR (`:v0.1.0`, `:latest`).
