@@ -1,0 +1,22 @@
+# Go build artifacts
+/plugin
+/dist/
+*.test
+*.out
+*.exe
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Local secrets / config (must never be committed)
+.env
+.env.*
+!.env.example
+
+# E2E harness scratch
+/test/e2e/_artifacts/
+/test/e2e/_workdir/
