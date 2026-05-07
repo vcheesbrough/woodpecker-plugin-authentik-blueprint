@@ -52,7 +52,3 @@ steps:
         AUTHENTIK_MY_APP_CLIENT_SECRET:
           from_secret: my_app_oidc_client_secret
 ```
-
-## Development status
-
-Released as **v0.1.0** on GitHub and GHCR (`:v0.1.0`, `:latest`).
