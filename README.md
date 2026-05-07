@@ -2,6 +2,9 @@
 
 Woodpecker CI plugin that applies an Authentik blueprint via the Authentik admin API.
 
+[![CI](https://github.com/vcheesbrough/woodpecker-plugin-authentik-blueprint/actions/workflows/ci.yml/badge.svg)](https://github.com/vcheesbrough/woodpecker-plugin-authentik-blueprint/actions/workflows/ci.yml)
+[![GHCR](https://img.shields.io/github/v/release/vcheesbrough/woodpecker-plugin-authentik-blueprint?logo=docker&label=ghcr.io&color=blue)](https://github.com/vcheesbrough/woodpecker-plugin-authentik-blueprint/pkgs/container/woodpecker-plugin-authentik-blueprint)
+
 ## Why this exists
 
 Projects should own their own Authentik blueprint and apply it during deployment. This avoids coupling app-specific blueprint files and secrets to central infra compose files.
