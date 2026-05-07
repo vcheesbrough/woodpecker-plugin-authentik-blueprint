@@ -1,0 +1,25 @@
+.git
+.github
+.woodpecker
+.idea
+.vscode
+.DS_Store
+*.swp
+*.swo
+
+# Local artefacts the build doesn't need
+/dist
+/plugin
+*.test
+*.out
+*.exe
+
+# Tests are compiled inside the builder via `go test`, but the e2e harness
+# scratch dirs would just bloat the build context.
+/test/e2e/_artifacts
+/test/e2e/_workdir
+
+# Docs aren't needed inside the image.
+README.md
+RELEASING.md
+LICENSE
