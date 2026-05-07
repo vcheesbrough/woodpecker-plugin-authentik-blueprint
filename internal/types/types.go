@@ -1,0 +1,35 @@
+package types
+
+// Config is the validated runtime configuration for a blueprint apply run.
+type Config struct {
+	APIURL              string
+	APIToken            string
+	File                string
+	InstanceName        string
+	Vars                map[string]string
+	PollIntervalSeconds int
+	TimeoutSeconds      int
+}
+
+// BlueprintInstance models the subset of Authentik managed blueprint fields this plugin needs.
+type BlueprintInstance struct {
+	PK                string `json:"pk,omitempty"`
+	Name              string `json:"name,omitempty"`
+	Content           string `json:"content,omitempty"`
+	Path              string `json:"path,omitempty"`
+	Enabled           bool   `json:"enabled,omitempty"`
+	LastAppliedStatus string `json:"last_applied_status,omitempty"`
+}
+
+// BlueprintListResponse is the list payload for managed blueprint lookup.
+type BlueprintListResponse struct {
+	Results []BlueprintInstance `json:"results"`
+}
+
+// UpsertBlueprintRequest is used for POST/PATCH payloads.
+type UpsertBlueprintRequest struct {
+	Name    string `json:"name"`
+	Content string `json:"content"`
+	Path    string `json:"path"`
+	Enabled bool   `json:"enabled"`
+}
