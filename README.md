@@ -2,6 +2,42 @@
 
 Woodpecker CI plugin that applies an Authentik blueprint via the Authentik admin API.
 
-Each project owns its blueprint and applies it as a deploy-time pipeline step, removing per-app coupling from the Authentik server's compose / `!Env` configuration.
+## Why this exists
 
-Status: bootstrap. Implementation lands in the first feature PR.
+Projects should own their own Authentik blueprint and apply it during deployment. This avoids coupling app-specific blueprint files and secrets to central infra compose files.
+
+The plugin is designed to:
+
+- read a project blueprint file from the Woodpecker workspace
+- substitute `${KEY}` values from plugin settings only
+- upsert a managed Authentik blueprint instance by name
+- trigger apply and fail the pipeline if apply fails
+
+## Planned plugin settings
+
+- `api_url` (`PLUGIN_API_URL`) - Authentik base URL
+- `api_token` (`PLUGIN_API_TOKEN`) - Authentik admin API token
+- `file` (`PLUGIN_FILE`) - blueprint file path
+- `instance_name` (`PLUGIN_INSTANCE_NAME`) - upsert key in Authentik
+- `vars` (`PLUGIN_VARS`) - map used for `${KEY}` substitution
+
+## Example Woodpecker step
+
+```yaml
+steps:
+  apply-authentik-blueprint:
+    image: ghcr.io/vcheesbrough/woodpecker-plugin-authentik-blueprint:latest
+    settings:
+      api_url: https://auth.desync.link
+      api_token:
+        from_secret: authentik_api_token
+      file: authentik/blueprint.yaml
+      instance_name: bored
+      vars:
+        AUTHENTIK_BORED_DEV_CLIENT_SECRET:
+          from_secret: bored_dev_oidc_client_secret
+```
+
+## Development status
+
+Bootstrap in progress on `feat/bootstrap-plugin`.
