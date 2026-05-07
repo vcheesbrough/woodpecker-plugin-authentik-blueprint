@@ -32,9 +32,12 @@ func TestUpsertCreatesWhenMissing(t *testing.T) {
 	defer server.Close()
 
 	client := NewClient(server.URL, "token")
-	pk, err := client.UpsertBlueprint(context.Background(), "bored", "x")
+	pk, created, err := client.UpsertBlueprint(context.Background(), "bored", "x")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+	if !created {
+		t.Fatal("expected created=true")
 	}
 	if pk != "blueprint-1" {
 		t.Fatalf("unexpected pk: %q", pk)
@@ -63,9 +66,12 @@ func TestUpsertPatchesWhenExisting(t *testing.T) {
 	defer server.Close()
 
 	client := NewClient(server.URL, "token")
-	pk, err := client.UpsertBlueprint(context.Background(), "bored", "x")
+	pk, created, err := client.UpsertBlueprint(context.Background(), "bored", "x")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+	if created {
+		t.Fatal("expected created=false for patch path")
 	}
 	if pk != "blueprint-2" {
 		t.Fatalf("unexpected pk: %q", pk)
@@ -98,7 +104,7 @@ func TestApplyAndPollStatus(t *testing.T) {
 	if err := client.TriggerApply(context.Background(), "blueprint-3"); err != nil {
 		t.Fatalf("unexpected apply error: %v", err)
 	}
-	if err := client.WaitForApply(context.Background(), "blueprint-3", 10*time.Millisecond, 200*time.Millisecond); err != nil {
+	if err := client.WaitForApply(context.Background(), "blueprint-3", 10*time.Millisecond, 200*time.Millisecond, nil); err != nil {
 		t.Fatalf("unexpected wait error: %v", err)
 	}
 }
@@ -112,7 +118,7 @@ func TestWaitForApplyFailsOnFailedStatus(t *testing.T) {
 	defer server.Close()
 
 	client := NewClient(server.URL, "token")
-	err := client.WaitForApply(context.Background(), "blueprint-4", 10*time.Millisecond, 100*time.Millisecond)
+	err := client.WaitForApply(context.Background(), "blueprint-4", 10*time.Millisecond, 100*time.Millisecond, nil)
 	if err == nil || !strings.Contains(err.Error(), "error") {
 		t.Fatalf("expected error status, got %v", err)
 	}

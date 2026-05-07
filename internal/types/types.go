@@ -1,5 +1,7 @@
 package types
 
+import "log"
+
 // Config is the validated runtime configuration for a blueprint apply run.
 type Config struct {
 	APIURL              string
@@ -9,6 +11,10 @@ type Config struct {
 	Vars                map[string]string
 	PollIntervalSeconds int
 	TimeoutSeconds      int
+	// Quiet suppresses informational progress logs (Authentik status polling).
+	Quiet bool
+	// Logger emits progress messages. When nil after main wiring or when Quiet is set, no progress output.
+	Logger *log.Logger
 }
 
 // BlueprintInstance models the subset of Authentik managed blueprint fields this plugin needs.

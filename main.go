@@ -25,6 +25,12 @@ func main() {
 		log.Fatalf("config error: %v", err)
 	}
 
+	if finalCfg.Quiet {
+		finalCfg.Logger = nil
+	} else if finalCfg.Logger == nil {
+		finalCfg.Logger = log.New(os.Stdout, "", log.LstdFlags)
+	}
+
 	if err := plugin.Run(ctx, finalCfg); err != nil {
 		log.Fatal(fmt.Errorf("plugin failed: %w", err))
 	}

@@ -23,8 +23,18 @@ The plugin is designed to:
 - `file` (`PLUGIN_FILE`) - blueprint file path
 - `instance_name` (`PLUGIN_INSTANCE_NAME`) - upsert key in Authentik
 - `vars` (`PLUGIN_VARS`) - map used for `${KEY}` substitution
+- Optional: `PLUGIN_POLL_INTERVAL_SECONDS` (default `2`), `PLUGIN_TIMEOUT_SECONDS` (default `600`)
 
-## Example Woodpecker step
+## Logs (Woodpecker step output)
+
+The plugin writes **plain-text lines to stdout** (`log` destination is `os.Stdout` by default) so you can see Authentik API read-only fields returned for the managed blueprint instance:
+
+- On each **distinct** `status` transition while polling: `status`, optional `last_applied`, shortened `last_applied_hash_prefix`, `managed_models=N`, and truncated `metadata=…` (when present)
+- Lines for **create vs update** of the instance (POST vs PATCH)
+
+Apply work still runs asynchronously in **`authentik-worker`** — if status stays empty/`unknown`, check worker logs alongside this output.
+
+Disable progress logs: set **`PLUGIN_QUIET`** to `1` / `true` (CLI: `-quiet`).
 
 Replace `https://authentik.example.com` with your Authentik base URL (no trailing slash).
 

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"time"
@@ -27,10 +28,13 @@ func NewClient(baseURL, token string) *Client {
 	}
 }
 
-func (c *Client) UpsertBlueprint(ctx context.Context, instanceName, content string) (string, error) {
+// UpsertBlueprint creates or updates a managed blueprint instance. The second
+// return value is true when a new instance was created (POST), false when an
+// existing instance was patched.
+func (c *Client) UpsertBlueprint(ctx context.Context, instanceName, content string) (pk string, created bool, err error) {
 	list, err := c.listByName(ctx, instanceName)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 
 	payload := types.UpsertBlueprintRequest{
@@ -41,18 +45,18 @@ func (c *Client) UpsertBlueprint(ctx context.Context, instanceName, content stri
 	}
 
 	if len(list.Results) == 0 {
-		created, err := c.create(ctx, payload)
+		createdInst, err := c.create(ctx, payload)
 		if err != nil {
-			return "", err
+			return "", false, err
 		}
-		return created.PK, nil
+		return createdInst.PK, true, nil
 	}
 
-	pk := list.Results[0].PK
-	if err := c.patch(ctx, pk, payload); err != nil {
-		return "", err
+	firstPK := list.Results[0].PK
+	if err := c.patch(ctx, firstPK, payload); err != nil {
+		return "", false, err
 	}
-	return pk, nil
+	return firstPK, false, nil
 }
 
 func (c *Client) TriggerApply(ctx context.Context, pk string) error {
@@ -61,23 +65,47 @@ func (c *Client) TriggerApply(ctx context.Context, pk string) error {
 	return err
 }
 
-func (c *Client) WaitForApply(ctx context.Context, pk string, pollEvery, timeout time.Duration) error {
+// WaitForApply polls the blueprint instance until status is terminal.
+// If logOut is non-nil, each distinct API status emits one line of diagnostics from Authentik.
+func (c *Client) WaitForApply(ctx context.Context, pk string, pollEvery, timeout time.Duration, logOut *log.Logger) error {
 	deadline := time.Now().Add(timeout)
 	lastStatus := ""
+	var lastDiag BlueprintDiagnostics
+
+	if logOut != nil {
+		logOut.Printf(
+			"authentik blueprint: waiting for worker (async apply) blueprint_pk=%s\n",
+			pk,
+		)
+	}
+
 	for {
 		if time.Now().After(deadline) {
 			return fmt.Errorf(
 				"timed out after %v waiting for blueprint apply status for %q (last status=%q); "+
-					"check authentik-worker logs if status stayed unknown/error",
+					"check authentik-worker logs if status stayed unknown/error; last_diag=%s",
 				timeout, pk, lastStatus,
+				func() string {
+					if lastDiag.Status == "" && lastDiag.LastApplied == "" {
+						return "{}"
+					}
+					return fmt.Sprintf("{status:%q last_applied:%q hash_prefix:%q managed_models:%d}",
+						lastDiag.Status, lastDiag.LastApplied, trimHash(lastDiag.LastAppliedHash), lastDiag.ManagedModelCount)
+				}(),
 			)
 		}
 
-		status, err := c.getStatus(ctx, pk)
+		diag, err := c.FetchDiagnostics(ctx, pk)
 		if err != nil {
 			return err
 		}
-		lastStatus = status
+		status := diag.Status
+		lastDiag = diag
+
+		if logOut != nil && status != lastStatus {
+			lastStatus = status
+			logOut.Printf("%s\n", DiagnosticsLogString("authentik blueprint: apply progress", pk, diag))
+		}
 
 		switch status {
 		case "successful", "success":
@@ -134,17 +162,22 @@ func (c *Client) patch(ctx context.Context, pk string, payload types.UpsertBluep
 	return err
 }
 
-func (c *Client) getStatus(ctx context.Context, pk string) (string, error) {
+// FetchDiagnostics returns read-only blueprint instance fields exposed by Authentik
+// after apply (status, timestamps, hashes, managed_models, metadata).
+func (c *Client) FetchDiagnostics(ctx context.Context, pk string) (BlueprintDiagnostics, error) {
 	path := fmt.Sprintf("/api/v3/managed/blueprints/%s/", url.PathEscape(pk))
 	body, err := c.doJSON(ctx, http.MethodGet, path, nil)
 	if err != nil {
-		return "", err
+		return BlueprintDiagnostics{}, err
 	}
-	status, err := parseBlueprintApplyStatusJSON(body)
-	if err != nil {
-		return "", err
+	return ParseBlueprintDiagnostics(body)
+}
+
+func trimHash(hash string) string {
+	if len(hash) <= 16 {
+		return hash
 	}
-	return status, nil
+	return hash[:16] + "…"
 }
 
 func (c *Client) doJSON(ctx context.Context, method, path string, payload any) ([]byte, error) {

@@ -73,6 +73,7 @@ func TestEndToEndWithMockAuthentik(t *testing.T) {
 		Vars:                map[string]string{"CLIENT_SECRET": "super-secret"},
 		PollIntervalSeconds: 1,
 		TimeoutSeconds:      5,
+		Quiet:               true,
 	}
 
 	if err := plugin.Run(context.Background(), cfg); err != nil {

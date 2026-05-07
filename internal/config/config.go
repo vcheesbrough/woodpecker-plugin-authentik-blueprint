@@ -35,6 +35,7 @@ func FromEnv() (types.Config, error) {
 		Vars:                vars,
 		PollIntervalSeconds: envIntOr("PLUGIN_POLL_INTERVAL_SECONDS", defaultPollIntervalSeconds),
 		TimeoutSeconds:      envIntOr("PLUGIN_TIMEOUT_SECONDS", defaultTimeoutSeconds),
+		Quiet:               envBool("PLUGIN_QUIET"),
 	}
 
 	return cfg, validate(cfg)
@@ -52,6 +53,16 @@ func envIntOr(key string, fallback int) int {
 	return n
 }
 
+func envBool(key string) bool {
+	s := strings.TrimSpace(strings.ToLower(os.Getenv(key)))
+	switch s {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
+
 // FromCLI parses config from local CLI flags.
 func FromCLI(args []string) (types.Config, error) {
 	fs := flag.NewFlagSet("woodpecker-plugin-authentik-blueprint", flag.ContinueOnError)
@@ -61,6 +72,7 @@ func FromCLI(args []string) (types.Config, error) {
 		instanceName = fs.String("instance-name", "", "Authentik blueprint instance name")
 		apiURL       = fs.String("api-url", "", "Authentik base URL")
 		apiTokenEnv  = fs.String("api-token-env", "AUTHENTIK_API_TOKEN", "Env var containing Authentik API token")
+		quiet        = fs.Bool("quiet", false, "Suppress Authentik progress logs")
 		varFlags     multiVarFlag
 	)
 	fs.Var(&varFlags, "var", "Blueprint variable in KEY=VALUE form, repeatable")
@@ -78,6 +90,7 @@ func FromCLI(args []string) (types.Config, error) {
 		Vars:                varFlags.Values(),
 		PollIntervalSeconds: envIntOr("PLUGIN_POLL_INTERVAL_SECONDS", defaultPollIntervalSeconds),
 		TimeoutSeconds:      envIntOr("PLUGIN_TIMEOUT_SECONDS", defaultTimeoutSeconds),
+		Quiet:               *quiet || envBool("PLUGIN_QUIET"),
 	}
 	return cfg, validate(cfg)
 }
